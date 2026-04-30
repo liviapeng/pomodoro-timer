@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>番茄钟 - Pomodoro Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #D6EEF8;
+            color: #1e3a5f;
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .header {
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 600;
+            background: #6B8DD6;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: #5a7a9a;
+            font-size: 1.1rem;
+        }
+
+        .timer-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 3rem 4rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .mode-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .mode-tab {
+            padding: 0.6rem 1.5rem;
+            border: none;
+            background: transparent;
+            color: #5a7a9a;
+            font-size: 1.1rem;
+            cursor: pointer;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .mode-tab:hover {
+            color: #1e3a5f;
+        }
+
+        .mode-tab.active {
+            background: #6B8DD6;
+            color: #1e3a5f;
+        }
+
+        .timer-display {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .timer-circle {
+            width: 260px;
+            height: 260px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.03);
+            border: 4px solid rgba(107, 141, 214, 0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto;
+            position: relative;
+            transition: border-color 0.3s ease;
+        }
+
+        .timer-circle::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(from start, #6B8DD6 var(--progress, 0%), rgba(107, 141, 214, 0.2) var(--progress, 0%));
+            opacity: 0.2;
+        }
+
+        .timer-circle.work {
+            border-color: rgba(107, 141, 214, 0.6);
+        }
+
+        .timer-circle.break {
+            border-color: rgba(107, 141, 214, 0.6);
+        }
+
+        .timer-time {
+            font-size: 4rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+            z-index: 1;
+            font-variant-numeric: tabular-nums;
+            background: transparent;
+            border: none;
+            text-align: center;
+            color: #1e3a5f;
+            width: 200px;
+        }
+
+        .timer-time:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+
+        .timer-time[readonly] {
+            cursor: text;
+        }
+
+        .timer-label {
+            font-size: 1.1rem;
+            color: #5a7a9a;
+            margin-top: 0.5rem;
+        }
+
+        .datetime-label {
+            font-size: 1rem;
+            color: #5a7a9a;
+            margin-top: 0.3rem;
+        }
+
+        .datetime-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.7rem 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 1.1rem;
+            color: #5a7a9a;
+            line-height: 1;
+            min-height: 44px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 2.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .btn {
+            padding: 0.9rem 2rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: #6B8DD6;
+            color: #1e3a5f;
+            box-shadow: 0 4px 15px rgba(107, 141, 214, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(107, 141, 214, 0.5);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #1e3a5f;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 600;
+            color: #6B8DD6;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            color: #5a7a9a;
+            margin-top: 0.25rem;
+        }
+
+        .tomato-icon {
+            width: 40px;
+            height: 40px;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .timer-circle.running {
+            animation: pulse 5s ease-in-out infinite;
+        }
+
+        .notification {
+            position: fixed;
+            top: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: #6B8DD6;
+            color: #1e3a5f;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            opacity: 0;
+            transition: all 0.5s ease;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(107, 141, 214, 0.4);
+            font-size: 1.2rem;
+        }
+
+        .notification.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .notification.work {
+            background: #6B8DD6;
+            box-shadow: 0 4px 20px rgba(107, 141, 214, 0.4);
+        }
+
+        .weather-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            padding: 0.7rem 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 1.1rem;
+            line-height: 1;
+            min-height: 44px;
+        }
+
+        .weather-bar-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            color: #5a7a9a;
+        }
+
+        .weather-bar-item .icon {
+            font-size: 1.4rem;
+        }
+
+        .weather-bar-item .temp {
+            color: #6B8DD6;
+            font-weight: 500;
+        }
+
+        .weather-bar .divider {
+            width: 1px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        @media (max-width: 480px) {
+            .weather-bar {
+                padding: 0.5rem 1rem;
+                gap: 0.6rem;
+                font-size: 1rem;
+                flex-wrap: wrap;
+            }
+
+            .timer-card {
+                padding: 2rem;
+                margin: 1rem;
+            }
+
+            .timer-circle {
+                width: 200px;
+                height: 200px;
+            }
+
+            .timer-time {
+                font-size: 3.5rem;
+            }
+
+            .controls {
+                flex-wrap: wrap;
+            }
+
+            .btn {
+                padding: 0.75rem 1.5rem;
+            }
+
+            .stats {
+                gap: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="info-row">
+            <div class="datetime-bar">
+                <span class="datetime-item" id="headerDateTime"></span>
+            </div>
+            <div class="weather-bar" id="weatherBar">
+                <div class="weather-bar-item">
+                    <span class="icon">🌃</span>
+                    <span>上海</span>
+                </div>
+                <div class="divider"></div>
+                <div class="weather-bar-item">
+                    <span class="icon" id="weatherIcon">🌡️</span>
+                    <span id="weatherTemp" class="temp">--°C</span>
+                </div>
+                <div class="divider"></div>
+                <div class="weather-bar-item">
+                    <span class="icon" id="weatherDescIcon">🌤️</span>
+                    <span id="weatherDesc">加载中</span>
+                </div>
+                <div class="divider"></div>
+                <div class="weather-bar-item">
+                    <span class="icon">↓</span>
+                    <span id="weatherLow" class="temp">--°</span>
+                </div>
+                <div class="divider"></div>
+                <div class="weather-bar-item">
+                    <span class="icon">↑</span>
+                    <span id="weatherHigh" class="temp">--°</span>
+                </div>
+                <div class="divider"></div>
+                <div class="weather-bar-item">
+                    <span class="icon">☀️</span>
+                    <span>UV</span>
+                    <span id="weatherUV" class="temp">--</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="timer-card">
+            <div class="mode-tabs">
+                <button class="mode-tab active" data-mode="work">专注工作</button>
+                <button class="mode-tab" data-mode="shortBreak">短休息</button>
+                <button class="mode-tab" data-mode="longBreak">长休息</button>
+            </div>
+
+            <div class="timer-display">
+                <div class="timer-circle work" id="timerCircle">
+                    <input type="text" class="timer-time" id="timerDisplay" value="25:00" readonly>
+                </div>
+                <p class="timer-label" id="timerLabel">专注中 · 保持高效</p>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" id="startBtn">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    开始
+                </button>
+                <button class="btn btn-secondary" id="resetBtn">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 4v6h6M23 20v-6h-6"/>
+                        <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
+                    </svg>
+                    重置
+                </button>
+                <button class="btn btn-secondary" id="skipBtn">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M5 4l10 8-10 8V4zm11 0h3v16h-3V4z"/>
+                    </svg>
+                    跳过
+                </button>
+            </div>
+
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="completedPomodoros">0</div>
+                    <div class="stat-label">完成番茄数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="totalFocusTime">0</div>
+                    <div class="stat-label">累计专注(分钟)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        const timerDisplay = document.getElementById('timerDisplay');
+        const timerCircle = document.getElementById('timerCircle');
+        const timerLabel = document.getElementById('timerLabel');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const skipBtn = document.getElementById('skipBtn');
+        const modeTabs = document.querySelectorAll('.mode-tab');
+        const notification = document.getElementById('notification');
+        const completedPomodorosEl = document.getElementById('completedPomodoros');
+        const totalFocusTimeEl = document.getElementById('totalFocusTime');
+        const headerDateTime = document.getElementById('headerDateTime');
+
+        const MODES = {
+            work: { duration: 25 * 60, label: '专注中 · 保持高效', class: 'work' },
+            shortBreak: { duration: 5 * 60, label: '休息中 · 放松一下', class: 'break' },
+            longBreak: { duration: 15 * 60, label: '长休息 · 放松一下', class: 'break' }
+        };
+
+        const customDurations = {
+            work: null,
+            shortBreak: null,
+            longBreak: null
+        };
+
+        let currentMode = 'work';
+        let timeLeft = MODES.work.duration;
+        let isRunning = false;
+        let timerInterval = null;
+        let timerStartTime = null;
+        let completedPomodoros = 0;
+        let totalFocusTime = 0;
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerDisplay.value = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            const totalDuration = customDurations[currentMode] ?? MODES[currentMode].duration;
+            const progress = ((totalDuration - timeLeft) / totalDuration) * 100;
+            timerCircle.style.setProperty('--progress', `${progress}%`);
+        }
+
+        function updateDateTime() {
+            const now = new Date();
+            const weekdays = ['礼拜日', '礼拜一', '礼拜二', '礼拜三', '礼拜四', '礼拜五', '礼拜六'];
+            const month = now.toLocaleDateString('zh-CN', { month: 'long' });
+            const day = now.getDate();
+            const weekday = weekdays[now.getDay()];
+            const time = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            headerDateTime.textContent = `${month}${day}日 ${weekday} ${time}`;
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            timeLeft = customDurations[mode] ?? MODES[mode].duration;
+            isRunning = false;
+            clearInterval(timerInterval);
+            
+            timerCircle.className = 'timer-circle ' + MODES[mode].class;
+            timerLabel.textContent = MODES[mode].label;
+            
+            modeTabs.forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.mode === mode);
+            });
+            
+            updateDisplay();
+            updateStartButton();
+        }
+
+        function updateStartButton() {
+            if (isRunning) {
+                startBtn.innerHTML = `
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                    </svg>
+                    暂停
+                `;
+                timerCircle.classList.add('running');
+            } else {
+                startBtn.innerHTML = `
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    ${timeLeft === (customDurations[currentMode] ?? MODES[currentMode].duration) ? '开始' : '继续'}
+                `;
+                timerCircle.classList.remove('running');
+            }
+        }
+
+        function startTimer() {
+            if (isRunning) {
+                isRunning = false;
+                clearInterval(timerInterval);
+                timerInterval = null;
+                timerStartTime = null;
+            } else {
+                isRunning = true;
+                const totalDuration = customDurations[currentMode] ?? MODES[currentMode].duration;
+                const elapsedSeconds = totalDuration - timeLeft;
+                timerStartTime = Date.now() - elapsedSeconds * 1000;
+                timerDisplay.setAttribute('readonly', true);
+                timerInterval = setInterval(() => {
+                    const elapsed = Math.floor((Date.now() - timerStartTime) / 1000);
+                    const totalDuration = customDurations[currentMode] ?? MODES[currentMode].duration;
+                    timeLeft = Math.max(0, totalDuration - elapsed);
+                    updateDisplay();
+
+                    if (timeLeft <= 0) {
+                        completeSession();
+                    }
+                }, 100);
+            }
+            updateStartButton();
+        }
+
+        function completeSession() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerStartTime = null;
+            isRunning = false;
+
+            if (currentMode === 'work') {
+                completedPomodoros++;
+                totalFocusTime += (customDurations.work ?? MODES.work.duration) / 60;
+                completedPomodorosEl.textContent = completedPomodoros;
+                totalFocusTimeEl.textContent = Math.round(totalFocusTime);
+                showNotification('🍅 番茄完成！休息一下吧', 'work');
+                
+                if (completedPomodoros % 4 === 0) {
+                    setMode('longBreak');
+                } else {
+                    setMode('shortBreak');
+                }
+            } else {
+                showNotification('☕ 休息结束！开始新的专注', 'break');
+                setMode('work');
+            }
+            updateStartButton();
+        }
+
+        function showNotification(message, type) {
+            notification.textContent = message;
+            notification.className = 'notification ' + type + ' show';
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerStartTime = null;
+            isRunning = false;
+            timeLeft = customDurations[currentMode] ?? MODES[currentMode].duration;
+            updateDisplay();
+            updateStartButton();
+        }
+
+        function skipSession() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerStartTime = null;
+            isRunning = false;
+            
+            if (currentMode === 'work') {
+                if ((completedPomodoros + 1) % 4 === 0) {
+                    setMode('longBreak');
+                } else {
+                    setMode('shortBreak');
+                }
+            } else {
+                setMode('work');
+            }
+            updateStartButton();
+        }
+
+        startBtn.addEventListener('click', startTimer);
+        resetBtn.addEventListener('click', resetTimer);
+        skipBtn.addEventListener('click', skipSession);
+
+        timerDisplay.addEventListener('dblclick', () => {
+            if (!isRunning) {
+                timerDisplay.removeAttribute('readonly');
+                timerDisplay.focus();
+                timerDisplay.select();
+            }
+        });
+
+        timerDisplay.addEventListener('blur', () => {
+            if (!isRunning) {
+                const timeParts = timerDisplay.value.split(':');
+                if (timeParts.length === 2) {
+                    const minutes = parseInt(timeParts[0]) || 0;
+                    const seconds = parseInt(timeParts[1]) || 0;
+                    if (minutes > 0 || seconds > 0) {
+                        timeLeft = minutes * 60 + seconds;
+                        customDurations[currentMode] = timeLeft;
+                        updateDisplay();
+                    }
+                }
+                timerDisplay.setAttribute('readonly', true);
+            }
+        });
+
+        timerDisplay.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                timerDisplay.blur();
+            }
+        });
+
+        modeTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                setMode(tab.dataset.mode);
+            });
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (isRunning && timerStartTime) {
+                const elapsed = Math.floor((Date.now() - timerStartTime) / 1000);
+                const totalDuration = customDurations[currentMode] ?? MODES[currentMode].duration;
+                timeLeft = Math.max(0, totalDuration - elapsed);
+                updateDisplay();
+            }
+        });
+
+        updateDisplay();
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+
+        const weatherIcon = document.getElementById('weatherIcon');
+        const weatherTemp = document.getElementById('weatherTemp');
+        const weatherDesc = document.getElementById('weatherDesc');
+        const weatherDescIcon = document.getElementById('weatherDescIcon');
+        const weatherLow = document.getElementById('weatherLow');
+        const weatherHigh = document.getElementById('weatherHigh');
+        const weatherUV = document.getElementById('weatherUV');
+
+        const weatherCodes = {
+            '113': '☀️', '116': '🌥️', '119': '☁️', '122': '☁️',
+            '143': '🌫️', '176': '🌦️', '179': '🌨️', '182': '🌨️',
+            '185': '🌨️', '200': '⛈️', '227': '🌨️', '230': '❄️',
+            '248': '🌫️', '260': '🌫️', '263': '🌧️', '266': '🌧️',
+            '281': '🌨️', '284': '🌨️', '293': '🌧️', '296': '🌧️',
+            '299': '🌧️', '302': '🌧️', '305': '🌧️', '308': '🌧️',
+            '311': '🌨️', '314': '🌨️', '317': '🌨️', '320': '🌨️',
+            '323': '🌨️', '326': '🌨️', '329': '❄️', '332': '❄️',
+            '335': '❄️', '338': '❄️', '350': '🌨️', '353': '🌧️',
+            '356': '🌧️', '359': '🌧️', '362': '🌨️', '365': '🌨️',
+            '368': '🌨️', '371': '❄️', '374': '🌨️', '377': '🌨️',
+            '386': '⛈️', '389': '⛈️', '392': '⛈️', '395': '⛈️'
+        };
+
+        const weatherDescriptions = {
+            '113': '晴天', '116': '多云', '119': '阴天', '122': '阴天',
+            '143': '雾', '176': '阵雨', '179': '小雪', '182': '小雪',
+            '185': '冻雨', '200': '雷暴', '227': '风雪', '230': '大雪',
+            '248': '雾', '260': '雾', '263': '小雨', '266': '小雨',
+            '281': '冻雨', '284': '冻雨', '293': '小雨', '296': '中雨',
+            '299': '中雨', '302': '大雨', '305': '大雨', '308': '暴雨',
+            '311': '冰雨', '314': '冰雨', '317': '冰雨', '320': '小雪',
+            '323': '小雪', '326': '小雪', '329': '中雪', '332': '中雪',
+            '335': '大雪', '338': '大雪', '350': '冰雹', '353': '小雨',
+            '356': '中雨', '359': '大雨', '362': '小雪', '365': '小雪',
+            '368': '小雪', '371': '大雪', '374': '冰雹', '377': '冰雹',
+            '386': '雷阵雨', '389': '雷阵雨', '392': '雷阵雨', '395': '大雪'
+        };
+
+        async function fetchWeather() {
+            try {
+                const response = await fetch('https://wttr.in/Shanghai?format=j1');
+                const data = await response.json();
+
+                const current = data.current_condition[0];
+                const today = data.weather[0];
+
+                const temp = current.temp_C;
+                const weatherCode = current.weatherCode || '116';
+                const uvIndex = current.uvIndex || '0';
+
+                weatherTemp.textContent = `${temp}°C`;
+                weatherIcon.textContent = '🌡️';
+                weatherDescIcon.textContent = weatherCodes[weatherCode] || '⛅';
+                weatherDesc.textContent = weatherDescriptions[weatherCode] || '多云';
+                weatherLow.textContent = `${today.mintempC}°`;
+                weatherHigh.textContent = `${today.maxtempC}°`;
+                weatherUV.textContent = uvIndex;
+
+            } catch (error) {
+                weatherDesc.textContent = '加载失败';
+                weatherTemp.textContent = '--°C';
+                weatherLow.textContent = '--°';
+                weatherHigh.textContent = '--°';
+                weatherUV.textContent = '--';
+            }
+        }
+
+        fetchWeather();
+    </script>
+</body>
+</html>
